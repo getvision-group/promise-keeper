@@ -5,10 +5,10 @@ import hashlib
 import json
 import sqlite3
 import threading
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Iterable
 
 STATUSES = ("open", "kept", "released", "broken")
 DIRECTIONS = ("mine", "theirs")  # mine = I promised; theirs = someone promised me
@@ -46,7 +46,7 @@ class Promise:
         if not self.id:
             # Stable id: the same promise from the same source is stored once.
             key = f"{self.source}|{self.source_ref}|{self.direction}|{self.text.strip().lower()}"
-            self.id = hashlib.sha1(key.encode()).hexdigest()[:12]
+            self.id = hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest()[:12]
 
     def is_overdue(self, today: date | None = None) -> bool:
         today = today or date.today()

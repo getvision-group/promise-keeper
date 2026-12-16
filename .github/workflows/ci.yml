@@ -1,11 +1,52 @@
 name: ci
-on: [push, pull_request]
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  test:
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "ruff>=0.8"
+      - run: ruff check .
+      - name: Reject private data and build output
+        run: |
+          bad=$(git ls-files | grep -E '\.db$|google-client\.json|google-token\.json|ms-token-cache\.json|(^|/)\.env$|^launch/' || true)
+          if [ -n "$bad" ]; then echo "These files must not be committed:"; echo "$bad"; exit 1; fi
+      - name: No long dashes in docs and UI copy
+        run: |
+          if grep -rnP "[\x{2013}\x{2014}]" --include='*.md' --include='*.html' --include='*.js' --include='*.py' . ; then
+            echo "Use a plain hyphen instead of an en or em dash."; exit 1
+          fi
+
+  test:
+    name: Test (Python ${{ matrix.python }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         python: ["3.10", "3.12", "3.13"]
+        include:
+          - os: windows-latest
+            python: "3.12"
+          - os: macos-latest
+            python: "3.12"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

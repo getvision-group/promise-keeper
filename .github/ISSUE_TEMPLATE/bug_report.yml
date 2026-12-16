@@ -1,0 +1,80 @@
+name: Bug report
+description: Something is broken, wrong or crashes.
+title: "[Bug]: "
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Search existing issues first and keep the report to one problem.
+        **Never paste real emails, transcripts, names, tokens or keys.** Replace them with made-up text.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
+        - label: I removed every real email, name, transcript, token and key from this report.
+          required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Gmail
+        - Outlook
+        - Read AI
+        - Fireflies
+        - Transcript files
+        - Wispr Flow, voice or paste
+        - Promise detection (wrong, missed or extra promises)
+        - Dashboard
+        - MCP server
+        - Desktop app
+        - Install or setup
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Sources and connect Outlook
+        2. Press Sync now
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the error message, if any.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `promise-keeper --version`, or the desktop app version.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS, Windows, Linux]
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Engine
+      options: ["Claude", "Offline rules", "Not sure"]

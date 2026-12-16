@@ -54,9 +54,17 @@ h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
 
 .add[hidden] { display: none; }
 .add {
-  margin-top: 20px; display: grid; gap: 8px;
+  margin-top: 16px; display: grid; gap: 8px;
   grid-template-columns: 2fr 1.2fr 1fr 1fr auto;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px;
+  box-shadow: 0 8px 24px rgba(3, 29, 67, .08);
+  transform-origin: top center; animation: drop .18s ease-out;
 }
+@keyframes drop { from { opacity: 0; transform: translateY(-6px) scaleY(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .add { animation: none; } }
+#add-toggle::after { content: " \25BE"; }
+#add-toggle[aria-expanded="true"]::after { content: " \25B4"; }
+#add-toggle[aria-expanded="true"] { background: var(--chip); border-color: var(--line); color: var(--ink); }
 .add input, .add select {
   font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 10px;
   border: 1px solid var(--line); background: var(--card); color: var(--ink); min-width: 0;

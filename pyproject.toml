@@ -24,7 +24,7 @@ google = ["google-auth-oauthlib>=1.2", "google-auth>=2.30"]
 microsoft = ["msal>=1.28"]
 mcp = ["mcp>=1.2"]  # 1.x (FastMCP) and 2.x (MCPServer) both work
 all = ["promise-keeper[claude,google,microsoft,mcp]"]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.8"]
 
 [project.urls]
 Homepage = "https://amgetvision.com/?utm_source=promise-keeper&utm_medium=oss&utm_campaign=pypi"
@@ -35,3 +35,14 @@ promise-keeper = "promise_keeper.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["promise_keeper"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = ["E501", "S101", "S310", "S603", "S607", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]

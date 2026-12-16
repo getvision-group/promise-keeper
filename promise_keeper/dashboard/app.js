@@ -150,11 +150,16 @@
     });
   });
 
-  $("add-toggle").addEventListener("click", function () {
-    var f = $("add-form");
-    f.hidden = !f.hidden;
-    $("add-toggle").setAttribute("aria-expanded", String(!f.hidden));
-    if (!f.hidden) f.elements.text.focus();
+  function setAddOpen(open) {
+    var f = $("add-form"), b = $("add-toggle");
+    f.hidden = !open;
+    b.setAttribute("aria-expanded", String(open));
+    b.textContent = open ? "Close" : "+ Add a promise";
+    if (open) f.elements.text.focus();
+  }
+  $("add-toggle").addEventListener("click", function () { setAddOpen($("add-form").hidden); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !$("add-form").hidden) { setAddOpen(false); $("add-toggle").focus(); }
   });
   $("add-form").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -163,8 +168,8 @@
       text: f.get("text"), counterparty: f.get("counterparty"), due: f.get("due") || null,
       direction: f.get("direction"), made_at: new Date().toISOString().slice(0, 10)
     }).then(function () {
-      e.target.reset(); e.target.hidden = true;
-      $("add-toggle").setAttribute("aria-expanded", "false");
+      e.target.reset();
+      setAddOpen(false);
       if (location.hash === "#sources") location.hash = "#promises";
       load();
     });
