@@ -98,5 +98,5 @@ def test_google_client_file(tmp_path):
     st = sources.status(cfg)
     gmail = next(c for c in st["sources"] if c["id"] == "gmail")
     assert "connect" in gmail["actions"]
-    if os.name != "nt":  # Windows has no Unix file modes; the desktop app keeps keys in the OS store there
+    if os.name != "nt":  # Windows has no Unix file modes (OS key storage is on the roadmap)
         assert oct((tmp_path / "google-client.json").stat().st_mode)[-3:] == "600"
