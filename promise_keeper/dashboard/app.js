@@ -10,7 +10,20 @@
   var GUIDE = "https://github.com/getvision-group/promise-keeper/blob/main/docs/connectors.md";
   var ANCHOR = { gmail: "#gmail--google-workspace", outlook: "#outlook--microsoft-365", readai: "#read-ai",
                  fireflies: "#firefliesai" };
-  var INITIAL = { gmail: "G", outlook: "O", readai: "R", fireflies: "F", transcripts: "T", wispr: "W", claude: "AI" };
+  var LOGO = { gmail: "gmail.png", outlook: "outlook.svg", readai: "readai.png", fireflies: "fireflies.png",
+               wispr: "wispr.png", claude: "claude.svg" };
+  var RECORDERS = [["zoom.svg", "Zoom"], ["teams.svg", "Microsoft Teams"], ["meet.png", "Google Meet"],
+                   ["otter.png", "Otter"], ["granola.svg", "Granola"]];
+  function logoImg(file, alt, cls) {
+    var i = el("img", cls); i.src = "logos/" + file; i.alt = alt; i.loading = "lazy"; i.decoding = "async";
+    return i;
+  }
+  function tile(c) {
+    var t = el("span", "tile" + (LOGO[c.id] ? " logo-tile" : " t-" + c.id));
+    if (LOGO[c.id]) t.appendChild(logoImg(LOGO[c.id], ""));
+    else t.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V9h5.5L13 3.5ZM8 13h8v1.5H8V13Zm0 3.5h8V18H8v-1.5Z"/></svg>';
+    return t;
+  }
 
   // ----------------------------------------------------------------- helpers
   function $(id) { return document.getElementById(id); }
@@ -208,19 +221,32 @@
   function renderRow(c, open) {
     var row = el("article", "src");
     var head = el("div", "src-row");
-    head.appendChild(el("span", "tile t-" + c.id, INITIAL[c.id] || c.name[0]));
+    head.appendChild(tile(c));
     var text = el("div", "src-text");
     text.appendChild(el("h3", null, c.name));
     text.appendChild(el("p", null, c.blurb || ""));
+    if (c.id === "transcripts") {
+      var strip = el("div", "logo-strip");
+      RECORDERS.forEach(function (r) { var i = logoImg(r[0], r[1]); i.title = r[1]; strip.appendChild(i); });
+      text.appendChild(strip);
+    }
     head.appendChild(text);
     head.appendChild(pill(c));
     var p = primary(c);
     var setup = el("details", "setup");
     if (!p && !c.connected) setup.classList.add("bare");
-    if (!p && !c.connected) p = btn("Set up", "ghost", function () {
-      setup.open = !setup.open;
-      if (setup.open) { var i = setup.querySelector("input"); if (i && i.type !== "file") i.focus(); }
-    });
+    if (!p && !c.connected) {
+      p = btn("", "ghost toggle", function () {
+        setup.open = !setup.open;
+        if (setup.open) { var i = setup.querySelector("input"); if (i && i.type !== "file") i.focus(); }
+      });
+      var label = function () {
+        p.textContent = setup.open ? "Close" : "Set up";
+        p.setAttribute("aria-expanded", String(setup.open));
+      };
+      setup.addEventListener("toggle", function () { label(); openSetups[c.id] = setup.open; });
+      setTimeout(label, 0);
+    }
     if (p) head.appendChild(p);
     row.appendChild(head);
 
@@ -236,7 +262,12 @@
     }
 
     setup.open = !!open;
-    setup.appendChild(el("summary", null, c.connected && c.id !== "claude" ? "Settings" : "Set up"));
+    var sum = el("summary", null, c.connected && c.id !== "claude" ? "Settings" : "Set up");
+    setup.addEventListener("toggle", function () {
+      sum.textContent = setup.open ? "Close" : (c.connected && c.id !== "claude" ? "Settings" : "Set up");
+      openSetups[c.id] = setup.open;
+    });
+    setup.appendChild(sum);
     var body = el("div", "setup-body");
     if (c.needs) body.appendChild(el("p", "needs", "Install first: " + c.needs));
     body.appendChild(el("p", null, c.detail));

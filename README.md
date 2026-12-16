@@ -137,6 +137,11 @@ Contributions welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
+Product names and logos (Gmail, Outlook, Microsoft Teams, Read AI, Fireflies, Zoom, Google Meet,
+Otter, Granola, Wispr Flow, Claude) are trademarks of their owners and appear only to show which
+services Promise Keeper connects to. No endorsement is implied.
+
+
 MIT. Built and maintained by [GETVISION](https://amgetvision.com/?utm_source=promise-keeper&utm_medium=oss&utm_campaign=readme).
 
 <p align="center">
