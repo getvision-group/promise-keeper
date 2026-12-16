@@ -16,3 +16,9 @@ transcripts/
 
 # launch copy stays local until approved
 launch/
+
+# desktop build output
+desktop/build/
+desktop/src-tauri/binaries/
+desktop/src-tauri/target/
+desktop/node_modules/

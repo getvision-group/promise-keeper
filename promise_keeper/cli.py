@@ -79,7 +79,9 @@ def cmd_demo(args, cfg):
 
 def cmd_serve(args, cfg):
     from .server import serve
-    serve(Store(cfg["db"]), cfg, host=args.host, port=args.port)
+    import os
+    token = args.token or os.environ.get("PROMISE_KEEPER_TOKEN")
+    serve(Store(cfg["db"]), cfg, host=args.host, port=args.port, token=token)
 
 
 def cmd_mcp(args, cfg):
@@ -120,6 +122,7 @@ def main(argv=None):
     s = sub.add_parser("serve", help="open the dashboard")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int)
+    s.add_argument("--token", help="require this key (the desktop app passes one per launch)")
     s.set_defaults(fn=cmd_serve)
 
     s = sub.add_parser("demo", help="load fictional demo data (separate database)")
