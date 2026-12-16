@@ -24,7 +24,9 @@ because there isn't one.
 | **Wispr Flow** | Dictate promises into Add a promise; paste Wispr Flow notes into Sources | Your own spoken commitments |
 | **Any MCP client** (Claude, Cursor, ChatGPT) | Promise Keeper is an MCP server | Whatever your AI already reads through its own Gmail, Outlook or meeting connectors |
 
-All of this is in the dashboard: press **Sources** to connect a mailbox, paste a recorder key,
+<p align="center"><img src="docs/sources.png" alt="Sources tab" width="760"></p>
+
+All of this is in the dashboard: open the **Sources** tab to connect a mailbox, paste a recorder key,
 drop transcript files, paste an email or a Wispr Flow note, and press **Sync now**. **+ Add a
 promise** takes your voice: press the mic (or dictate with Wispr Flow) and say "I promised Omar
 the MOU by Friday"; the person and the date fill themselves.

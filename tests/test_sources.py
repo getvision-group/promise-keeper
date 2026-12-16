@@ -87,3 +87,13 @@ def test_sources_http(tmp_path, monkeypatch):
         assert next(c for c in st["sources"] if c["id"] == "fireflies")["connected"]
     finally:
         httpd.shutdown()
+
+
+def test_google_client_file(tmp_path):
+    cfg = _cfg(tmp_path)
+    with pytest.raises(ValueError):
+        sources.save_google_client(cfg, '{"web": {}}')
+    sources.save_google_client(cfg, '{"installed": {"client_id": "abc.apps.googleusercontent.com"}}')
+    st = sources.status(cfg)
+    gmail = next(c for c in st["sources"] if c["id"] == "gmail")
+    assert "connect" in gmail["actions"] and oct((tmp_path / "google-client.json").stat().st_mode)[-3:] == "600"

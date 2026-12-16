@@ -33,6 +33,7 @@ def make_handler(store: Store, cfg: dict):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-cache")
             self.send_header("Content-Security-Policy",
                              "default-src 'self'; style-src 'self' https://fonts.googleapis.com; "
                              "font-src https://fonts.gstatic.com; img-src 'self' data:")
@@ -102,6 +103,9 @@ def make_handler(store: Store, cfg: dict):
                         return self._json(202, {"ok": True})
                     if action == "connect":
                         return self._json(200, sources.start_connect(sid, store, cfg))
+                    if action == "client" and sid == "gmail":
+                        sources.save_google_client(cfg, self._body().get("content", ""))
+                        return self._json(200, {"ok": True})
                     if action == "setting":
                         b = self._body()
                         sources.set_setting(cfg, b.get("key", ""), str(b.get("value", "")))

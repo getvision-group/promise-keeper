@@ -45,41 +45,48 @@ def status(cfg: dict, base_url: str = "") -> dict:
     files = [f for f in folder.glob("*") if f.suffix.lower() in {".vtt", ".srt", ".txt", ".md", ".json"}] \
         if folder.exists() else []
 
-    def card(sid, name, kind, connected, needs="", detail="", actions=()):
-        return {"id": sid, "name": name, "kind": kind, "connected": connected, "needs": needs,
-                "detail": detail, "actions": list(actions), "job": JOBS.get(sid)}
+    def card(sid, name, group, blurb, connected, needs="", detail="", actions=()):
+        return {"id": sid, "name": name, "group": group, "blurb": blurb, "connected": connected,
+                "needs": needs, "detail": detail, "actions": list(actions), "job": JOBS.get(sid)}
 
     gmail_ready = (home / "google-client.json").exists()
     ms_id = bool(cfg.get("microsoft_client_id"))
     cards = [
-        card("gmail", "Gmail / Google Workspace", "email",
+        card("gmail", "Gmail", "email", "Google Workspace and Gmail. Read-only.",
              (home / "google-token.json").exists(),
              needs="" if _has("google_auth_oauthlib") else 'pip install "promise-keeper[google]"',
-             detail="Read-only. Sent mail = your promises, inbox = promises to you." if gmail_ready else
-                    f"One-time setup: save your Google OAuth Desktop client JSON as {home / 'google-client.json'}.",
-             actions=["connect", "sync"] if gmail_ready else ["guide"]),
-        card("outlook", "Outlook / Microsoft 365", "email",
+             detail=("Sent mail becomes your promises, the inbox becomes promises to you. "
+                     "Connect opens Google sign-in in a new tab.") if gmail_ready else
+                    ("One-time setup: in Google Cloud, create an OAuth client of type Desktop app with the "
+                     "Gmail API enabled, download its JSON and choose it here."),
+             actions=["connect", "sync", "guide"] if gmail_ready else ["client_json", "guide"]),
+        card("outlook", "Outlook", "email", "Microsoft 365 and Outlook.com. Read-only.",
              (home / "ms-token-cache.json").exists(),
              needs="" if _has("msal") else 'pip install "promise-keeper[microsoft]"',
-             detail="Read-only. Sign in with a code in your browser." if ms_id else
-                    "One-time setup: paste the Application (client) ID of your Entra app with Mail.Read.",
-             actions=["connect", "sync"] if ms_id else ["client_id", "guide"]),
-        card("readai", "Read AI", "meeting", bool(cfg.get("readai_webhook_secret")),
-             detail=(f"Webhook: {base_url}/webhooks/readai?key=<your secret> (reachable through a tunnel), "
-                     "or drop Read AI JSON exports below."),
+             detail=("Sent Items become your promises, the Inbox becomes promises to you. "
+                     "Connect shows a code to enter at Microsoft.") if ms_id else
+                    "One-time setup: register an app in Microsoft Entra with Mail.Read and paste its Application (client) ID.",
+             actions=["connect", "sync", "client_id", "guide"] if ms_id else ["client_id", "guide"]),
+        card("readai", "Read AI", "meetings", "Meeting reports sent here when a call ends.",
+             bool(cfg.get("readai_webhook_secret")),
+             detail=(f"Webhook URL: {base_url}/webhooks/readai?key=<your secret>. It must be reachable from "
+                     "the internet through a tunnel. No tunnel? Drop Read AI JSON exports in the files box."),
              actions=["secret", "guide"]),
-        card("fireflies", "Fireflies.ai", "meeting", bool(cfg.get("fireflies_api_key")),
-             detail="API key from Fireflies > Integrations > Fireflies API.",
-             actions=["api_key", "sync"] if cfg.get("fireflies_api_key") else ["api_key"]),
-        card("wispr", "Wispr Flow", "voice", True,
-             detail=("Dictate into Add a promise with Wispr Flow or the mic button. Wispr Flow meeting notes: "
-                     "paste them below, or connect Wispr Flow in Claude next to Promise Keeper (see the Claude card)."),
+        card("fireflies", "Fireflies.ai", "meetings", "Transcripts and action items through the API.",
+             bool(cfg.get("fireflies_api_key")),
+             detail="Find the key in Fireflies > Integrations > Fireflies API.",
+             actions=["sync", "api_key"] if cfg.get("fireflies_api_key") else ["api_key"]),
+        card("transcripts", "Transcript files", "meetings",
+             f"Zoom, Teams, Google Meet, Otter, Granola. {len(files)} file(s) so far.", True,
+             detail=f"Files are kept in {folder}.", actions=["drop", "sync"]),
+        card("wispr", "Wispr Flow", "voice", "Say your promises, or paste a Wispr Flow note.", True,
+             detail=("Dictate into + Add a promise with Wispr Flow or the mic. For Wispr Flow meeting notes, "
+                     "paste them below, or connect Wispr Flow in Claude next to Promise Keeper."),
              actions=["paste"]),
-        card("transcripts", "Zoom, Teams, Meet, Otter, Granola files", "meeting", True,
-             detail=f"{len(files)} file(s) in {folder}. Drop .vtt, .srt, .txt, .md or .json exports below.",
-             actions=["drop", "sync"]),
-        card("claude", "Claude, Cursor, ChatGPT (MCP)", "ai", True,
-             detail="Use the mailbox and recorder connectors your AI already has.", actions=["mcp"]),
+        card("claude", "Claude, Cursor, ChatGPT", "ai", "Your AI reads mail and meetings with its own connectors.",
+             True, detail=("Add this to your AI client's MCP settings, then ask: \"Read my sent mail and meetings "
+                           "from this week and record every promise in Promise Keeper.\""),
+             actions=["mcp"]),
     ]
     return {
         "me": cfg.get("me", ""),
@@ -163,6 +170,17 @@ def start_connect(source: str, store: Store, cfg: dict) -> dict:
         return {"code": flow["user_code"], "url": flow["verification_uri"]}
 
     raise ValueError(f"{source} has no sign-in; use its key or files instead")
+
+
+def save_google_client(cfg: dict, content: str) -> None:
+    """Store the Google OAuth Desktop client JSON the user chose."""
+    import json
+    data = json.loads(content)
+    if "installed" not in data or "client_id" not in data["installed"]:
+        raise ValueError("That is not a Desktop app OAuth client file. Create one of type Desktop app in Google Cloud.")
+    target = _home(cfg) / "google-client.json"
+    target.write_text(json.dumps(data))
+    target.chmod(0o600)
 
 
 # ------------------------------------------------------- paste and files --

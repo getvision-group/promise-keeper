@@ -2,10 +2,17 @@
   "use strict";
   var view = "mine";
   var all = [];
+  var poll = null;
+  var mcpCommand = "promise-keeper";
   var SOURCES = { gmail: "Gmail", outlook: "Outlook", readai: "Read AI", fireflies: "Fireflies",
                   transcript: "Transcript", mcp: "via MCP", manual: "Added by hand",
                   paste: "Pasted", wispr: "Wispr Flow" };
+  var GUIDE = "https://github.com/getvision-group/promise-keeper/blob/main/docs/connectors.md";
+  var ANCHOR = { gmail: "#gmail--google-workspace", outlook: "#outlook--microsoft-365", readai: "#read-ai",
+                 fireflies: "#firefliesai" };
+  var INITIAL = { gmail: "G", outlook: "O", readai: "R", fireflies: "F", transcripts: "T", wispr: "W", claude: "AI" };
 
+  // ----------------------------------------------------------------- helpers
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -15,13 +22,36 @@
   }
   function api(path, opts) {
     return fetch(path, opts).then(function (r) {
-      if (!r.ok) throw new Error(r.status);
-      return r.json();
+      return r.json().catch(function () { return {}; }).then(function (body) {
+        if (!r.ok) throw new Error(body.error || r.status);
+        return body;
+      });
     });
   }
   function post(path, body) {
-    return api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    return api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
   }
+  function btn(label, cls, fn) {
+    var b = el("button", "btn small " + (cls || ""), label);
+    b.type = "button"; b.onclick = fn; return b;
+  }
+  function link(label, href) {
+    var a = el("a", null, label); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a;
+  }
+
+  // ------------------------------------------------------------- navigation
+  function route() {
+    var sources = location.hash === "#sources";
+    $("view-promises").hidden = sources;
+    $("view-sources").hidden = !sources;
+    $("nav-promises").setAttribute("aria-current", sources ? "false" : "page");
+    $("nav-sources").setAttribute("aria-current", sources ? "page" : "false");
+    document.title = sources ? "Sources - Promise Keeper" : "Promise Keeper";
+    if (sources) loadSources();
+  }
+  window.addEventListener("hashchange", route);
+
+  // --------------------------------------------------------------- promises
   function daysFromToday(iso) {
     var t = new Date(); t.setHours(0, 0, 0, 0);
     var d = new Date(iso.slice(0, 10) + "T00:00:00");
@@ -60,29 +90,18 @@
       main.appendChild(meta);
       if (p.quote) {
         var q = el("div", "quote", "“" + p.quote + "” ");
-        if (p.source_url && /^https?:/.test(p.source_url)) {
-          var a = el("a", null, "Open");
-          a.href = p.source_url; a.target = "_blank"; a.rel = "noopener";
-          q.appendChild(a);
-        }
+        if (p.source_url && /^https?:/.test(p.source_url)) q.appendChild(link("Open", p.source_url));
         main.appendChild(q);
       }
       li.appendChild(main);
       var actions = el("div", "actions");
       if (p.status === "open") {
-        var keep = el("button", "btn small", p.direction === "mine" ? "Kept" : "Delivered");
-        keep.type = "button";
-        keep.onclick = function () { update(p.id, { status: "kept" }); };
-        var rel = el("button", "btn small quiet", "Release");
-        rel.type = "button";
+        actions.appendChild(btn(p.direction === "mine" ? "Kept" : "Delivered", "", function () { update(p.id, { status: "kept" }); }));
+        var rel = btn("Release", "quiet", function () { update(p.id, { status: "released" }); });
         rel.title = "The other side no longer needs it";
-        rel.onclick = function () { update(p.id, { status: "released" }); };
-        actions.appendChild(keep); actions.appendChild(rel);
+        actions.appendChild(rel);
       } else {
-        var undo = el("button", "btn small quiet", "Reopen");
-        undo.type = "button";
-        undo.onclick = function () { update(p.id, { status: "open" }); };
-        actions.appendChild(undo);
+        actions.appendChild(btn("Reopen", "quiet", function () { update(p.id, { status: "open" }); }));
       }
       li.appendChild(actions);
       list.appendChild(li);
@@ -117,47 +136,39 @@
       render();
     });
   });
-  function toggle(btn, panel) {
-    btn.addEventListener("click", function () {
-      $(panel).hidden = !$(panel).hidden;
-      btn.setAttribute("aria-expanded", String(!$(panel).hidden));
-      if (panel === "sources" && !$(panel).hidden) loadSources();
-      if (panel === "add-form" && !$(panel).hidden) $("add-form").elements.text.focus();
-    });
-  }
-  toggle($("add-toggle"), "add-form");
-  toggle($("sources-toggle"), "sources");
+
+  $("add-toggle").addEventListener("click", function () {
+    var f = $("add-form");
+    f.hidden = !f.hidden;
+    $("add-toggle").setAttribute("aria-expanded", String(!f.hidden));
+    if (!f.hidden) f.elements.text.focus();
+  });
   $("add-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var f = new FormData(e.target);
     post("/api/promises", {
       text: f.get("text"), counterparty: f.get("counterparty"), due: f.get("due") || null,
       direction: f.get("direction"), made_at: new Date().toISOString().slice(0, 10)
-    }).then(function () { e.target.reset(); e.target.hidden = true; load(); });
+    }).then(function () {
+      e.target.reset(); e.target.hidden = true;
+      $("add-toggle").setAttribute("aria-expanded", "false");
+      if (location.hash === "#sources") location.hash = "#promises";
+      load();
+    });
   });
 
-  // ---------------------------------------------------------------- Sources
-  var GUIDE = "https://github.com/getvision-group/promise-keeper/blob/main/docs/connectors.md";
-  var ANCHOR = { gmail: "#gmail--google-workspace", outlook: "#outlook--microsoft-365", readai: "#read-ai",
-                 fireflies: "#firefliesai" };
-  var poll = null;
-  var mcpCommand = "promise-keeper";
+  // ---------------------------------------------------------------- sources
+  function setting(key, value) { return post("/api/sources/x/setting", { key: key, value: value }); }
 
-  function btn(label, cls, fn) {
-    var b = el("button", "btn small " + (cls || ""), label);
-    b.type = "button"; b.onclick = fn; return b;
-  }
-  function setting(key, value) {
-    return post("/api/sources/x/setting", { key: key, value: value });
-  }
   function fieldRow(placeholder, key, isSecret) {
     var row = el("div", "row");
     var input = el("input");
     input.placeholder = placeholder; input.type = isSecret ? "password" : "text"; input.autocomplete = "off";
+    input.setAttribute("aria-label", placeholder);
     row.appendChild(input);
     row.appendChild(btn("Save", "", function () {
       if (!input.value.trim()) return;
-      setting(key, input.value).then(function () { input.value = ""; loadSources(); });
+      setting(key, input.value).then(function () { input.value = ""; loadSources(); }, showErr);
     }));
     return row;
   }
@@ -166,68 +177,125 @@
     var copy = btn("Copy for Claude", "quiet", function () {
       navigator.clipboard.writeText(pre.textContent).then(function () { copy.textContent = "Copied"; });
     });
-    var wrap = el("div"); wrap.appendChild(pre); wrap.appendChild(copy);
+    var wrap = el("div", "snippet"); wrap.appendChild(pre); wrap.appendChild(copy);
     return wrap;
   }
 
-  function renderCard(c) {
-    var card = el("article", "card");
-    var h = el("h4");
+  function pill(c) {
     var job = c.job || {};
-    var dot = "state" + (job.state === "running" || job.state === "waiting" ? " busy"
-              : job.state === "error" ? " err" : c.connected ? " on" : "");
-    h.appendChild(el("span", dot));
-    h.appendChild(document.createTextNode(c.name));
-    card.appendChild(h);
-    if (c.needs) card.appendChild(el("p", "needs", "Install first: " + c.needs));
-    card.appendChild(el("p", null, c.detail));
-    if (job.state === "waiting" && job.code) {
-      card.appendChild(el("div", "code", job.code));
-      var a = el("a", null, "Open " + job.url); a.href = job.url; a.target = "_blank"; a.rel = "noopener";
-      card.appendChild(a);
-    } else if (job.message) {
-      card.appendChild(el("p", "job" + (job.state === "error" ? " err" : ""), job.message));
-    }
-    var row = el("div", "row");
-    c.actions.forEach(function (act) {
-      if (act === "connect" && !c.needs) row.appendChild(btn(c.connected ? "Reconnect" : "Connect", "", function () {
-        post("/api/sources/" + c.id + "/connect", {}).then(loadSources, showErr);
-      }));
-      if (act === "sync" && (c.connected || c.id === "transcripts")) row.appendChild(btn("Sync now", "ghost", function () {
-        post("/api/sources/" + c.id + "/sync", {}).then(loadSources, showErr);
-      }));
-      if (act === "guide") {
-        var g = el("a", null, "Setup guide"); g.href = GUIDE + (ANCHOR[c.id] || ""); g.target = "_blank"; g.rel = "noopener";
-        row.appendChild(g);
-      }
-      if (act === "paste") row.appendChild(btn("Paste a note", "ghost", function () {
-        $("paste-kind").value = "wispr"; $("paste-text").focus();
-      }));
-    });
-    card.appendChild(row);
-    c.actions.forEach(function (act) {
-      if (act === "client_id") card.appendChild(fieldRow("Application (client) ID", "microsoft_client_id"));
-      if (act === "api_key") card.appendChild(fieldRow(c.connected ? "Replace API key" : "Fireflies API key", "fireflies_api_key", true));
-      if (act === "secret") card.appendChild(fieldRow(c.connected ? "Replace webhook secret" : "Webhook secret", "readai_webhook_secret", true));
-      if (act === "mcp") card.appendChild(mcpSnippet());
-    });
-    return card;
+    if (job.state === "running") return el("span", "pill busy", "Syncing");
+    if (job.state === "waiting") return el("span", "pill busy", "Waiting for sign-in");
+    if (job.state === "error") return el("span", "pill err", "Needs attention");
+    if (c.id === "transcripts" || c.id === "wispr" || c.id === "claude") return el("span", "pill neutral", "Ready");
+    return c.connected ? el("span", "pill on", "Connected") : el("span", "pill", "Not connected");
   }
 
-  function showErr(e) { alert("That did not work: " + e.message); }
+  function primary(c) {
+    var has = function (a) { return c.actions.indexOf(a) >= 0; };
+    if (c.needs) return null;
+    if (has("connect") && !c.connected) return btn("Connect", "", function () { connect(c.id); });
+    if (has("sync") && (c.connected || c.id === "transcripts")) {
+      return btn("Sync now", "ghost", function () { post("/api/sources/" + c.id + "/sync").then(loadSources, showErr); });
+    }
+    if (c.id === "wispr") return btn("Paste a note", "ghost", function () {
+      $("paste-kind").value = "wispr"; $("paste-text").focus(); $("paste").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    return null;
+  }
 
+  function connect(id) { post("/api/sources/" + id + "/connect").then(loadSources, showErr); }
+
+  function renderRow(c, open) {
+    var row = el("article", "src");
+    var head = el("div", "src-row");
+    head.appendChild(el("span", "tile t-" + c.id, INITIAL[c.id] || c.name[0]));
+    var text = el("div", "src-text");
+    text.appendChild(el("h3", null, c.name));
+    text.appendChild(el("p", null, c.blurb || ""));
+    head.appendChild(text);
+    head.appendChild(pill(c));
+    var p = primary(c);
+    var setup = el("details", "setup");
+    if (!p && !c.connected) setup.classList.add("bare");
+    if (!p && !c.connected) p = btn("Set up", "ghost", function () {
+      setup.open = !setup.open;
+      if (setup.open) { var i = setup.querySelector("input"); if (i && i.type !== "file") i.focus(); }
+    });
+    if (p) head.appendChild(p);
+    row.appendChild(head);
+
+    var job = c.job || {};
+    if (job.state === "waiting" && job.code) {
+      var w = el("div", "src-job");
+      w.appendChild(el("span", null, "Enter this code at Microsoft:"));
+      w.appendChild(el("strong", "code", job.code));
+      w.appendChild(link("Open " + job.url, job.url));
+      row.appendChild(w);
+    } else if (job.message) {
+      row.appendChild(el("p", "src-job" + (job.state === "error" ? " err" : ""), job.message));
+    }
+
+    setup.open = !!open;
+    setup.appendChild(el("summary", null, c.connected && c.id !== "claude" ? "Settings" : "Set up"));
+    var body = el("div", "setup-body");
+    if (c.needs) body.appendChild(el("p", "needs", "Install first: " + c.needs));
+    body.appendChild(el("p", null, c.detail));
+    c.actions.forEach(function (act) {
+      if (act === "client_id") body.appendChild(fieldRow("Application (client) ID", "microsoft_client_id"));
+      if (act === "api_key") body.appendChild(fieldRow(c.connected ? "Replace API key" : "Fireflies API key", "fireflies_api_key", true));
+      if (act === "secret") body.appendChild(fieldRow(c.connected ? "Replace webhook secret" : "Webhook secret", "readai_webhook_secret", true));
+      if (act === "mcp") body.appendChild(mcpSnippet());
+      if (act === "client_json") {
+        var pick = el("label", "btn small ghost filepick", "Choose the Google client JSON");
+        var input = el("input"); input.type = "file"; input.accept = ".json,application/json";
+        input.onchange = function () {
+          var file = input.files[0]; if (!file) return;
+          file.text().then(function (t) { return post("/api/sources/gmail/client", { content: t }); })
+            .then(function () { openSetups.gmail = true; loadSources(); }, showErr);
+        };
+        pick.appendChild(input);
+        body.appendChild(pick);
+      }
+    });
+    var extra = el("div", "row");
+    if (c.actions.indexOf("connect") >= 0 && c.connected && !c.needs) extra.appendChild(btn("Reconnect", "quiet", function () { connect(c.id); }));
+    if (c.actions.indexOf("guide") >= 0) extra.appendChild(link("Step-by-step guide", GUIDE + (ANCHOR[c.id] || "")));
+    if (extra.childNodes.length) body.appendChild(extra);
+    setup.appendChild(body);
+    row.appendChild(setup);
+    return row;
+  }
+
+  function showErr(e) {
+    var box = el("div", "toast", "That did not work: " + e.message);
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 5000);
+  }
+
+  var openSetups = {};
   function loadSources() {
     return api("/api/sources").then(function (s) {
       mcpCommand = s.mcp_command || mcpCommand;
       $("demo-badge").hidden = !s.demo;
       $("engine").textContent = s.engine === "claude" ? "Reading with Claude" : "Reading offline (rules)";
+      $("engine").title = s.engine === "claude"
+        ? "Each email or transcript is read by Claude under your Anthropic key."
+        : "Nothing leaves this computer. Set ANTHROPIC_API_KEY to read with Claude.";
       if (document.activeElement !== $("me-input")) $("me-input").value = s.me || "";
-      var cards = $("cards"); cards.textContent = "";
+      ["email", "meetings", "voice", "ai"].forEach(function (g) {
+        var box = $("g-" + g);
+        box.querySelectorAll("details.setup").forEach(function (d) {
+          openSetups[d.parentNode.dataset.id] = d.open;
+        });
+        box.textContent = "";
+      });
       var live = 0, busy = false;
       s.sources.forEach(function (c) {
         if (c.connected && ["gmail", "outlook", "fireflies", "readai"].indexOf(c.id) >= 0) live++;
         if (c.job && (c.job.state === "running" || c.job.state === "waiting")) busy = true;
-        cards.appendChild(renderCard(c));
+        var row = renderRow(c, openSetups[c.id]);
+        row.dataset.id = c.id;
+        $("g-" + c.group).appendChild(row);
       });
       $("src-count").textContent = live ? String(live) : "";
       clearTimeout(poll);
@@ -235,7 +303,7 @@
     });
   }
 
-  $("me-input").addEventListener("change", function () { setting("me", $("me-input").value); });
+  $("me-input").addEventListener("change", function () { setting("me", $("me-input").value).catch(showErr); });
 
   $("paste-go").addEventListener("click", function () {
     var out = $("paste-result");
@@ -278,7 +346,7 @@
   var mic = $("mic");
   if (!Rec) {
     mic.hidden = true;
-    $("say-hint").textContent = "Dictate with Wispr Flow: \"I promised Omar the MOU by Friday\". The date fills itself.";
+    $("say-hint").textContent = "Dictate with Wispr Flow: \"I promised Omar the MOU by Friday\". The person and the date fill themselves.";
   } else {
     var rec = null;
     mic.addEventListener("click", function () {
@@ -287,6 +355,7 @@
       rec.lang = navigator.language || "en-US";
       rec.interimResults = false;
       rec.onresult = function (e) { fillFromSpeech(e.results[0][0].transcript); };
+      rec.onerror = function () { mic.hidden = true; };
       rec.onend = function () { rec = null; mic.classList.remove("on"); };
       mic.classList.add("on");
       rec.start();
@@ -299,12 +368,19 @@
       f.due.value = p.due || ""; f.direction.value = p.direction;
     });
   }
-  // Wispr Flow types straight into the box; read the date and the person from it.
+  // Wispr Flow types straight into the box; read the person and the date from it.
   $("add-form").elements.text.addEventListener("change", function (e) {
     var f = $("add-form").elements;
     if (!f.due.value && !f.counterparty.value && /\s\S+\s\S+/.test(e.target.value)) fillFromSpeech(e.target.value);
   });
 
   load();
-  api("/api/sources").then(function (s) { $("demo-badge").hidden = !s.demo; });
+  api("/api/sources").then(function (s) {
+    $("demo-badge").hidden = !s.demo;
+    var live = s.sources.filter(function (c) {
+      return c.connected && ["gmail", "outlook", "fireflies", "readai"].indexOf(c.id) >= 0;
+    }).length;
+    $("src-count").textContent = live ? String(live) : "";
+  });
+  route();
 })();
