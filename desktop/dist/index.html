@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Promise Keeper</title>
+  <style>
+    :root { --bg: #f7f9fb; --ink: #031d43; --muted: #5b6b82; --amber: #ffab0f; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #020f24; --ink: #eef3fa; --muted: #9aabc2; } }
+    html, body { margin: 0; height: 100%; }
+    body { background: var(--bg); color: var(--ink); font-family: -apple-system, "Segoe UI", Raleway, system-ui, sans-serif;
+           display: grid; place-items: center; text-align: center; }
+    .mark { width: 72px; height: 72px; border-radius: 20px; background: #031d43; display: grid; place-items: center; margin: 0 auto 18px; }
+    h1 { font-size: 26px; font-weight: 800; margin: 0; }
+    p { color: var(--muted); margin: 8px 0 0; font-size: 14px; }
+    .bar { width: 160px; height: 4px; border-radius: 4px; background: rgba(127,127,127,.2); margin: 22px auto 0; overflow: hidden; }
+    .bar span { display: block; width: 40%; height: 100%; background: var(--amber); border-radius: 4px; animation: slide 1.2s ease-in-out infinite; }
+    @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    @media (prefers-reduced-motion: reduce) { .bar span { animation: none; width: 100%; } }
+    #err { color: #d92d20; max-width: 420px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark"><svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><path d="M18 33l9 9 19-20" fill="none" stroke="#ffab0f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h1>Promise Keeper</h1>
+    <p id="msg">Starting up. The first launch takes a few seconds longer.</p>
+    <div class="bar" aria-hidden="true"><span></span></div>
+    <p id="err" hidden></p>
+  </main>
+</body>
+</html>

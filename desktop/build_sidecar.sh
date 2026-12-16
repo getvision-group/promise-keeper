@@ -7,7 +7,7 @@ TRIPLE="$(rustc -vV | sed -n 's/^host: //p')"
 EXT=""; [[ "$TRIPLE" == *windows* ]] && EXT=".exe"
 SEP=":"; [[ "$TRIPLE" == *windows* ]] && SEP=";"
 "$PY" -m pip install -q -e ".[all]" "pyinstaller>=6.10"
-"$PY" -m PyInstaller --noconfirm --clean --onefile --name promise-keeper-server \
+"$PY" -m PyInstaller --noconfirm --clean --onedir --name promise-keeper-server \
   --distpath desktop/build/dist --workpath desktop/build/work --specpath desktop/build \
   --add-data "../../promise_keeper/dashboard${SEP}promise_keeper/dashboard" \
   --add-data "../../promise_keeper/demo.json${SEP}promise_keeper" \
@@ -16,6 +16,8 @@ SEP=":"; [[ "$TRIPLE" == *windows* ]] && SEP=";"
   --hidden-import google.auth.transport.requests --hidden-import msal \
   --collect-submodules anthropic --collect-submodules mcp.server --collect-submodules mcp.shared --collect-submodules mcp.client \
   desktop/server_entry.py
-mkdir -p desktop/src-tauri/binaries
-cp "desktop/build/dist/promise-keeper-server${EXT}" "desktop/src-tauri/binaries/promise-keeper-server-${TRIPLE}${EXT}"
-echo "sidecar: desktop/src-tauri/binaries/promise-keeper-server-${TRIPLE}${EXT}"
+# The engine ships as a folder (fast start: unpacked once, not on every launch).
+rm -rf desktop/src-tauri/engine
+mkdir -p desktop/src-tauri
+cp -R "desktop/build/dist/promise-keeper-server" desktop/src-tauri/engine
+echo "engine: desktop/src-tauri/engine/promise-keeper-server${EXT}"

@@ -80,7 +80,19 @@ def cmd_demo(args, cfg):
 def cmd_serve(args, cfg):
     from .server import serve
     import os
+    import threading
+    import time
     token = args.token or os.environ.get("PROMISE_KEEPER_TOKEN")
+    parent = os.environ.get("PROMISE_KEEPER_PARENT_PID")
+    if parent and os.name != "nt":
+        # Started by the desktop app: stop when the app is gone, even after a crash.
+        start = os.getppid()
+
+        def watch():
+            while os.getppid() == start:
+                time.sleep(2)
+            os._exit(0)
+        threading.Thread(target=watch, daemon=True).start()
     serve(Store(cfg["db"]), cfg, host=args.host, port=args.port, token=token)
 
 

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Promise Keeper",
+  "version": "0.2.0",
+  "identifier": "com.amgetvision.promisekeeper",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "GETVISION",
+    "copyright": "Copyright 2026 GETVISION. MIT License.",
+    "homepage": "https://amgetvision.com/?utm_source=promise-keeper&utm_medium=desktop&utm_campaign=about",
+    "category": "Productivity",
+    "shortDescription": "Track the promises you make in email and meetings, and keep them.",
+    "longDescription": "Promise Keeper reads your email and meeting recordings, finds every commitment you made and every commitment made to you, and tracks them until they are kept. Runs on your own computer. Powered by GETVISION.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": ["engine/**/*"],
+    "macOS": { "minimumSystemVersion": "11.0" }
+  }
+}
