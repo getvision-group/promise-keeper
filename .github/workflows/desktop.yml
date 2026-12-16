@@ -34,7 +34,7 @@ jobs:
             name: linux-x64
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Linux system libraries
         if: runner.os == 'Linux'
