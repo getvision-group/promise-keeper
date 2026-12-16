@@ -20,4 +20,6 @@ SEP=":"; [[ "$TRIPLE" == *windows* ]] && SEP=";"
 rm -rf desktop/src-tauri/engine
 mkdir -p desktop/src-tauri
 cp -R "desktop/build/dist/promise-keeper-server" desktop/src-tauri/engine
+# Licences of everything bundled, shipped inside the app (see scripts/third_party_notices.py).
+"$PY" scripts/third_party_notices.py desktop/src-tauri/engine/THIRD-PARTY-NOTICES.txt
 echo "engine: desktop/src-tauri/engine/promise-keeper-server${EXT}"

@@ -2,7 +2,7 @@
 name = "promise-keeper"
 version = "0.2.0"
 description = "Track the promises you make in email and meetings, and keep them."
-authors = ["GETVISION"]
+authors = ["AM GETVISION Limited"]
 license = "MIT"
 repository = "https://github.com/getvision-group/promise-keeper"
 edition = "2021"

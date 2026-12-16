@@ -163,7 +163,9 @@ to run the tests, and the privacy rules every change must keep.
 
 ## License
 
-The source code is released under the [MIT License](./LICENSE).
+The source code is released under the [MIT License](./LICENSE), Copyright (c) 2026 AM GETVISION Limited.
+The desktop installers also contain open-source components under their own licences, listed in the
+`THIRD-PARTY-NOTICES.txt` file inside each installer.
 
 The MIT License covers the code only. It does not grant rights to the Promise Keeper or GETVISION
 names, logos or branding; see [Trademarks and forks](#trademarks-and-forks).
@@ -171,6 +173,8 @@ names, logos or branding; see [Trademarks and forks](#trademarks-and-forks).
 Product names and logos of the services Promise Keeper connects to (Gmail, Outlook, Microsoft
 Teams, Read AI, Fireflies, Zoom, Google Meet, Otter, Granola, Wispr Flow, Claude) are trademarks of
 their owners. They appear only to show what Promise Keeper connects to; no endorsement is implied.
+Those logo files (`promise_keeper/dashboard/logos/`) and the GETVISION wordmark are not covered by
+the MIT License.
 
 ## Trademarks and forks
 

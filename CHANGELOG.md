@@ -19,6 +19,9 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Changed
 - Dashboard files are sent with `Cache-Control: no-cache`, so updates show immediately.
+- Copyright holder is AM GETVISION Limited. The installers carry `THIRD-PARTY-NOTICES.txt` with the
+  licences of every bundled open-source component; TRADEMARK.md states that the service logos and the
+  GETVISION wordmark are not covered by the MIT License.
 
 ## [0.1.0] - 2026-12-16
 
