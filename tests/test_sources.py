@@ -1,4 +1,5 @@
 import json
+import os
 import threading
 import time
 import urllib.request
@@ -96,4 +97,6 @@ def test_google_client_file(tmp_path):
     sources.save_google_client(cfg, '{"installed": {"client_id": "abc.apps.googleusercontent.com"}}')
     st = sources.status(cfg)
     gmail = next(c for c in st["sources"] if c["id"] == "gmail")
-    assert "connect" in gmail["actions"] and oct((tmp_path / "google-client.json").stat().st_mode)[-3:] == "600"
+    assert "connect" in gmail["actions"]
+    if os.name != "nt":  # Windows has no Unix file modes; the desktop app keeps keys in the OS store there
+        assert oct((tmp_path / "google-client.json").stat().st_mode)[-3:] == "600"
