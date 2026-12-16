@@ -21,9 +21,31 @@ from .sync import ingest
 DASHBOARD = Path(__file__).parent / "dashboard"
 
 
-def make_handler(store: Store, cfg: dict):
+def make_handler(store: Store, cfg: dict, token: str | None = None):
+    """token: when set (the desktop app sets one per launch), every request except the Read AI
+    webhook must carry it, first as ?t=<token> on the opening URL, then as a cookie."""
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "PromiseKeeper"
+
+        def _authorised(self) -> bool:
+            if not token:
+                return True
+            url = urlparse(self.path)
+            if url.path == "/webhooks/readai":
+                return True
+            cookies = dict(c.strip().split("=", 1) for c in self.headers.get("Cookie", "").split(";") if "=" in c)
+            if hmac.compare_digest(cookies.get("pk", ""), token):
+                return True
+            if hmac.compare_digest(parse_qs(url.query).get("t", [""])[0], token):
+                self.send_response(302)
+                self.send_header("Set-Cookie", f"pk={token}; HttpOnly; SameSite=Lax; Path=/")
+                self.send_header("Location", "/" + (("#" + url.fragment) if url.fragment else ""))
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return False
+            self._json(401, {"error": "Open Promise Keeper from the app"})
+            return False
 
         def log_message(self, fmt, *args):  # quiet
             pass
@@ -54,6 +76,8 @@ def make_handler(store: Store, cfg: dict):
                 (origin is None or urlparse(origin).netloc == host)
 
         def do_GET(self):
+            if not self._authorised():
+                return
             url = urlparse(self.path)
             if url.path == "/api/promises":
                 q = parse_qs(url.query)
@@ -72,6 +96,8 @@ def make_handler(store: Store, cfg: dict):
             self._json(404, {"error": "not found"})
 
         def do_POST(self):
+            if not self._authorised():
+                return
             url = urlparse(self.path)
             if url.path == "/webhooks/readai":
                 secret = cfg.get("readai_webhook_secret", "")
@@ -131,8 +157,9 @@ def make_handler(store: Store, cfg: dict):
     return Handler
 
 
-def serve(store: Store, cfg: dict, host: str = "127.0.0.1", port: int | None = None) -> None:
+def serve(store: Store, cfg: dict, host: str = "127.0.0.1", port: int | None = None,
+          token: str | None = None) -> None:
     port = port or int(cfg.get("port", 4747))
-    httpd = ThreadingHTTPServer((host, port), make_handler(store, cfg))
-    print(f"Promise Keeper dashboard: http://{host}:{port}")
+    httpd = ThreadingHTTPServer((host, port), make_handler(store, cfg, token))
+    print(f"Promise Keeper dashboard: http://{host}:{port}", flush=True)
     httpd.serve_forever()

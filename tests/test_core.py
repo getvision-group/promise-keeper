@@ -130,3 +130,30 @@ def test_readai_webhook(server):
     with pytest.raises(urllib.error.HTTPError):
         _req(base + "/webhooks/readai?key=wrong", payload)
     assert _req(base + "/webhooks/readai?key=k", payload)[1]["added"] == 1
+
+
+def test_token_guard(tmp_path):
+    store = Store(tmp_path / "t.db")
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(store, {}, token="s3cret"))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}"
+    try:
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(base + "/api/stats")
+        assert e.value.code == 401
+
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+        opener = urllib.request.build_opener(NoRedirect)
+        with pytest.raises(urllib.error.HTTPError) as e:
+            opener.open(base + "/?t=s3cret")
+        cookie = e.value.headers["Set-Cookie"]
+        # Lax, not Strict: the desktop window arrives from the app's own start page (another site),
+        # and a Strict cookie would not be sent on the redirect that follows.
+        assert e.value.code == 302 and "pk=s3cret" in cookie and "SameSite=Lax" in cookie and "HttpOnly" in cookie
+        req = urllib.request.Request(base + "/api/stats", headers={"Cookie": "pk=s3cret"})
+        with urllib.request.urlopen(req) as r:
+            assert r.status == 200
+    finally:
+        httpd.shutdown()

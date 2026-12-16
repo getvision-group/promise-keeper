@@ -78,8 +78,23 @@ def cmd_demo(args, cfg):
 
 
 def cmd_serve(args, cfg):
+    import os
+    import threading
+    import time
+
     from .server import serve
-    serve(Store(cfg["db"]), cfg, host=args.host, port=args.port)
+    token = args.token or os.environ.get("PROMISE_KEEPER_TOKEN")
+    parent = os.environ.get("PROMISE_KEEPER_PARENT_PID")
+    if parent and os.name != "nt":
+        # Started by the desktop app: stop when the app is gone, even after a crash.
+        start = os.getppid()
+
+        def watch():
+            while os.getppid() == start:
+                time.sleep(2)
+            os._exit(0)
+        threading.Thread(target=watch, daemon=True).start()
+    serve(Store(cfg["db"]), cfg, host=args.host, port=args.port, token=token)
 
 
 def cmd_mcp(args, cfg):
@@ -120,6 +135,7 @@ def main(argv=None):
     s = sub.add_parser("serve", help="open the dashboard")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int)
+    s.add_argument("--token", help="require this key (the desktop app passes one per launch)")
     s.set_defaults(fn=cmd_serve)
 
     s = sub.add_parser("demo", help="load fictional demo data (separate database)")
