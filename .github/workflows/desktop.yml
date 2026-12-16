@@ -2,10 +2,13 @@ name: desktop
 
 # Builds the desktop app for macOS (Apple Silicon and Intel), Windows and Linux.
 # Push a tag like v0.2.0 to create a draft GitHub Release with all installers attached,
-# or run it by hand from the Actions tab to get the installers as build artifacts.
+# Pull requests that touch the app build all four and attach the installers as artifacts;
+# you can also run it by hand from the Actions tab.
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    paths: ["desktop/**", "promise_keeper/**", ".github/workflows/desktop.yml"]
   workflow_dispatch:
 
 permissions:
