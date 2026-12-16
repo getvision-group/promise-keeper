@@ -78,10 +78,11 @@ def cmd_demo(args, cfg):
 
 
 def cmd_serve(args, cfg):
-    from .server import serve
     import os
     import threading
     import time
+
+    from .server import serve
     token = args.token or os.environ.get("PROMISE_KEEPER_TOKEN")
     parent = os.environ.get("PROMISE_KEEPER_PARENT_PID")
     if parent and os.name != "nt":
