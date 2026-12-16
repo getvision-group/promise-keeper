@@ -19,7 +19,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-claude = ["anthropic>=1.0", "pydantic>=2.7"]
+claude = ["anthropic>=1.0", "pydantic>=2.14.4"]
 google = ["google-auth-oauthlib>=1.2", "google-auth>=2.30"]
 microsoft = ["msal>=1.28"]
 mcp = ["mcp>=1.2"]  # 1.x (FastMCP) and 2.x (MCPServer) both work
