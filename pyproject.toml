@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "promise-keeper"
-version = "0.1.0"
+version = "0.2.0"
 description = "Track the promises you make in email and meetings, and keep them. Gmail, Outlook, Read AI, Fireflies and any transcript; MCP server included."
 readme = "README.md"
 license = "MIT"

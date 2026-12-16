@@ -21,7 +21,13 @@ because there isn't one.
 | **Read AI** | Meeting-end webhook into your local server, or saved JSON | Transcript, speakers, Read AI's action items |
 | **Fireflies.ai** | GraphQL API key | Transcripts, speakers, action items |
 | **Otter, Zoom, Microsoft Teams, Google Meet, Granola, Fathom, tl;dv** | Drop the transcript export (`.vtt`, `.srt`, `.txt`, `.md`, `.json`) into a folder | Speaker lines |
+| **Wispr Flow** | Dictate promises into Add a promise; paste Wispr Flow notes into Sources | Your own spoken commitments |
 | **Any MCP client** (Claude, Cursor, ChatGPT) | Promise Keeper is an MCP server | Whatever your AI already reads through its own Gmail, Outlook or meeting connectors |
+
+All of this is in the dashboard: press **Sources** to connect a mailbox, paste a recorder key,
+drop transcript files, paste an email or a Wispr Flow note, and press **Sync now**. **+ Add a
+promise** takes your voice: press the mic (or dictate with Wispr Flow) and say "I promised Omar
+the MOU by Friday"; the person and the date fill themselves.
 
 The last row is the AI-native route. If your assistant already has your mailbox and your meeting
 notes connected, you don't need an OAuth app at all. Ask it:
@@ -99,6 +105,8 @@ company dashboard, Notion, a Slack bot or your own AI OS:
 | `GET /api/stats` | score, open, due this week, overdue, owed to you |
 | `GET /api/promises?status=open&direction=mine` | the promises, with evidence and source links |
 | `POST /api/promises/{id}` `{"status": "kept"}` | close one (JSON, same origin only) |
+| `GET /api/sources` | what is connected and what each sync found |
+| `POST /api/ingest` `{"kind": "sent", "text": "..."}` | find promises in any pasted text |
 | `POST /webhooks/readai?key=...` | Read AI's meeting-end webhook |
 
 The store is a single SQLite file (`~/.promise-keeper/promises.db`). Architecture and data model:

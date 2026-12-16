@@ -74,7 +74,7 @@ def cmd_demo(args, cfg):
     print(f"Demo data: {len(rows)} fictional promises in {db}")
     if args.serve:
         from .server import serve
-        serve(store, cfg, port=args.port)
+        serve(store, {**cfg, "demo": True}, port=args.port)
 
 
 def cmd_serve(args, cfg):
