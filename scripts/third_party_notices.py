@@ -81,11 +81,11 @@ def python_licence(dist: metadata.Distribution) -> tuple[str, list[str]]:
 
 def rust_packages() -> list[dict]:
     """Crates compiled into the app (normal dependencies for this computer's platform)."""
-    host = subprocess.run(["rustc", "-vV"], capture_output=True, text=True, check=True).stdout
+    host = subprocess.run(["rustc", "-vV"], capture_output=True, text=True, encoding="utf-8", check=True).stdout
     triple = re.search(r"^host: (\S+)", host, re.M).group(1)
     meta = json.loads(subprocess.run(
         ["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", triple],
-        cwd=CARGO_DIR, capture_output=True, text=True, check=True).stdout)
+        cwd=CARGO_DIR, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
     pkgs = {p["id"]: p for p in meta["packages"]}
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
     root = meta["resolve"]["root"]
