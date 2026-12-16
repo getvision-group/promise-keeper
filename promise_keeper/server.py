@@ -1,0 +1,103 @@
+"""Local dashboard + JSON API + Read AI webhook. Standard library only.
+
+Binds to 127.0.0.1 by default. Writes are accepted only as JSON from the
+dashboard's own origin, so another website open in your browser cannot change
+your promises.
+"""
+from __future__ import annotations
+
+import hmac
+import json
+import mimetypes
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from .connectors.meetings import readai_item
+from .store import Promise, Store
+from .sync import ingest
+
+DASHBOARD = Path(__file__).parent / "dashboard"
+
+
+def make_handler(store: Store, cfg: dict):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "PromiseKeeper"
+
+        def log_message(self, fmt, *args):  # quiet
+            pass
+
+        def _send(self, code: int, body: bytes, ctype: str = "application/json") -> None:
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy",
+                             "default-src 'self'; style-src 'self' https://fonts.googleapis.com; "
+                             "font-src https://fonts.gstatic.com; img-src 'self' data:")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _json(self, code: int, obj) -> None:
+            self._send(code, json.dumps(obj).encode())
+
+        def _body(self) -> dict:
+            n = int(self.headers.get("Content-Length") or 0)
+            return json.loads(self.rfile.read(min(n, 2_000_000)) or b"{}")
+
+        def _same_origin(self) -> bool:
+            origin = self.headers.get("Origin")
+            host = self.headers.get("Host", "")
+            return self.headers.get("Content-Type", "").startswith("application/json") and \
+                (origin is None or urlparse(origin).netloc == host)
+
+        def do_GET(self):
+            url = urlparse(self.path)
+            if url.path == "/api/promises":
+                q = parse_qs(url.query)
+                ps = store.all(q.get("status", [None])[0], q.get("direction", [None])[0])
+                return self._json(200, [p.to_dict() for p in ps])
+            if url.path == "/api/stats":
+                return self._json(200, store.stats())
+            name = "index.html" if url.path in ("/", "") else url.path.lstrip("/")
+            f = (DASHBOARD / name).resolve()
+            if DASHBOARD.resolve() in f.parents and f.is_file():
+                return self._send(200, f.read_bytes(), mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+            self._json(404, {"error": "not found"})
+
+        def do_POST(self):
+            url = urlparse(self.path)
+            if url.path == "/webhooks/readai":
+                secret = cfg.get("readai_webhook_secret", "")
+                key = parse_qs(url.query).get("key", [""])[0]
+                if secret and not hmac.compare_digest(secret, key):
+                    return self._json(401, {"error": "bad key"})
+                item = readai_item(self._body(), cfg.get("me", ""))
+                return self._json(200, {"added": ingest(store, [item], cfg)})
+            if not self._same_origin():
+                return self._json(403, {"error": "JSON from the dashboard only"})
+            try:
+                if url.path == "/api/promises":
+                    p = Promise(**{k: v for k, v in self._body().items()
+                                   if k in Promise.__dataclass_fields__ and k not in ("id", "created_at")})
+                    store.add(p)
+                    return self._json(201, p.to_dict())
+                if url.path.startswith("/api/promises/"):
+                    pid = url.path.rsplit("/", 1)[-1]
+                    allowed = {"status", "due", "note", "text", "counterparty"}
+                    changes = {k: v for k, v in self._body().items() if k in allowed}
+                    return self._json(200, store.update(pid, **changes).to_dict())
+            except KeyError:
+                return self._json(404, {"error": "no such promise"})
+            except (ValueError, TypeError) as e:
+                return self._json(400, {"error": str(e)})
+            self._json(404, {"error": "not found"})
+
+    return Handler
+
+
+def serve(store: Store, cfg: dict, host: str = "127.0.0.1", port: int | None = None) -> None:
+    port = port or int(cfg.get("port", 4747))
+    httpd = ThreadingHTTPServer((host, port), make_handler(store, cfg))
+    print(f"Promise Keeper dashboard: http://{host}:{port}")
+    httpd.serve_forever()

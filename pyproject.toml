@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "promise-keeper"
+version = "0.1.0"
+description = "Track the promises you make in email and meetings, and keep them. Gmail, Outlook, Read AI, Fireflies and any transcript; MCP server included."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "GETVISION", email = "contact@amgetvision.com" }]
+keywords = ["mcp", "productivity", "meetings", "email", "commitments", "ai-agents", "claude"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Office/Business",
+]
+dependencies = []
+
+[project.optional-dependencies]
+claude = ["anthropic>=1.0", "pydantic>=2.7"]
+google = ["google-auth-oauthlib>=1.2", "google-auth>=2.30"]
+microsoft = ["msal>=1.28"]
+mcp = ["mcp>=1.2"]  # 1.x (FastMCP) and 2.x (MCPServer) both work
+all = ["promise-keeper[claude,google,microsoft,mcp]"]
+dev = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://amgetvision.com/?utm_source=promise-keeper&utm_medium=oss&utm_campaign=pypi"
+Source = "https://github.com/getvision-group/promise-keeper"
+
+[project.scripts]
+promise-keeper = "promise_keeper.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["promise_keeper"]

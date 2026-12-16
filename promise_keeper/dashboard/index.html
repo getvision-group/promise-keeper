@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Promise Keeper</title>
+  <meta name="description" content="Track the promises you make in email and meetings, and keep them.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div>
+        <h1>Promise Keeper</h1>
+        <p class="lede">Every promise from your email and meetings, in one place. Keep your word.</p>
+      </div>
+      <button class="btn ghost" id="add-toggle" type="button">+ Add a promise</button>
+    </header>
+
+    <form id="add-form" class="add" hidden>
+      <input name="text" placeholder="What was promised" required maxlength="200">
+      <input name="counterparty" placeholder="To / from whom" maxlength="80">
+      <input name="due" type="date" aria-label="Due date">
+      <select name="direction" aria-label="Direction">
+        <option value="mine">I promised</option>
+        <option value="theirs">Promised to me</option>
+      </select>
+      <button class="btn" type="submit">Save</button>
+    </form>
+
+    <section class="kpis" aria-label="Summary">
+      <article class="kpi score">
+        <span class="label">Promise-keeping score</span>
+        <strong id="k-score">-</strong>
+        <div class="meter" aria-hidden="true"><span id="k-meter"></span></div>
+        <span class="sub" id="k-score-sub">kept on time, of promises that came due</span>
+      </article>
+      <article class="kpi"><span class="label">Open, I promised</span><strong id="k-open">-</strong></article>
+      <article class="kpi"><span class="label">Due in 7 days</span><strong id="k-week">-</strong></article>
+      <article class="kpi warn"><span class="label">Overdue, mine</span><strong id="k-overdue">-</strong></article>
+      <article class="kpi"><span class="label">Owed to me</span><strong id="k-owed">-</strong>
+        <span class="sub" id="k-owed-sub"></span></article>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-view="mine" aria-selected="true">I promised</button>
+      <button role="tab" data-view="theirs">Promised to me</button>
+      <button role="tab" data-view="overdue">Overdue</button>
+      <button role="tab" data-view="done">Kept and released</button>
+    </nav>
+
+    <ul id="list" class="list" aria-live="polite"></ul>
+    <p id="empty" class="empty" hidden>Nothing here. Run <code>promise-keeper sync all</code> or add one by hand.</p>
+  </main>
+
+  <footer class="foot">
+    <a class="powered" href="https://amgetvision.com/?utm_source=promise-keeper&amp;utm_medium=oss&amp;utm_campaign=powered-by"
+       target="_blank" rel="noopener" aria-label="Powered by GETVISION">
+      <span>Powered by</span>
+      <img class="logo light" src="getvision-blue.svg" alt="GETVISION" width="116" height="13">
+      <img class="logo dark" src="getvision-white.svg" alt="" width="116" height="13">
+    </a>
+    <a class="oss" id="repo-link" href="https://github.com/getvision-group/promise-keeper" target="_blank" rel="noopener">Open source on GitHub</a>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

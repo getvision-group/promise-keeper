@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+# your data and credentials never belong in this repo
+*.db
+.env
+google-client.json
+google-token.json
+ms-token-cache.json
+config.json
+transcripts/
+
+# launch copy stays local until approved
+launch/
