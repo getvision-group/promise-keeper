@@ -39,7 +39,7 @@ def make_handler(store: Store, cfg: dict, token: str | None = None):
                 return True
             if hmac.compare_digest(parse_qs(url.query).get("t", [""])[0], token):
                 self.send_response(302)
-                self.send_header("Set-Cookie", f"pk={token}; HttpOnly; SameSite=Strict; Path=/")
+                self.send_header("Set-Cookie", f"pk={token}; HttpOnly; SameSite=Lax; Path=/")
                 self.send_header("Location", "/" + (("#" + url.fragment) if url.fragment else ""))
                 self.send_header("Content-Length", "0")
                 self.end_headers()

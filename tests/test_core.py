@@ -148,7 +148,10 @@ def test_token_guard(tmp_path):
         opener = urllib.request.build_opener(NoRedirect)
         with pytest.raises(urllib.error.HTTPError) as e:
             opener.open(base + "/?t=s3cret")
-        assert e.value.code == 302 and "pk=s3cret" in e.value.headers["Set-Cookie"]
+        cookie = e.value.headers["Set-Cookie"]
+        # Lax, not Strict: the desktop window arrives from the app's own start page (another site),
+        # and a Strict cookie would not be sent on the redirect that follows.
+        assert e.value.code == 302 and "pk=s3cret" in cookie and "SameSite=Lax" in cookie and "HttpOnly" in cookie
         req = urllib.request.Request(base + "/api/stats", headers={"Cookie": "pk=s3cret"})
         with urllib.request.urlopen(req) as r:
             assert r.status == 200
