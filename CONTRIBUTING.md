@@ -36,6 +36,11 @@ promise-keeper demo --serve        # check your change at http://127.0.0.1:4747
 - Fill in the pull request template: the problem, the change, and how you checked it.
 - For UI changes, add before and after screenshots, including a phone-width (390 px) view.
 - If an AI agent wrote the change, say which model and tool. Agents should read [AGENTS.md](./AGENTS.md).
+- `main` is protected: changes arrive by pull request, the Lint and Test checks must pass, and
+  every commit must be **signed**. Set it up once with an SSH key
+  ([GitHub guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)):
+  `git config --global gpg.format ssh`, `git config --global user.signingkey ~/.ssh/<key>.pub`,
+  `git config --global commit.gpgsign true`, then add the key on GitHub as a **Signing Key**.
 
 ## The rules every change keeps
 
