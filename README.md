@@ -65,8 +65,21 @@ Everything is connected from the **Sources** tab. Setup for each source: [docs/c
 
 ### Desktop app
 
-A desktop app for macOS, Windows and Linux is on the way. It will appear on
-[Releases](https://github.com/getvision-group/promise-keeper/releases) with the next version.
+<p>
+  <a href="https://github.com/getvision-group/promise-keeper/releases/latest"><img src="https://img.shields.io/badge/Download-macOS-031d43?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download for macOS" /></a>
+  <a href="https://github.com/getvision-group/promise-keeper/releases/latest"><img src="https://img.shields.io/badge/Download-Windows-0174e1?style=for-the-badge&amp;logo=windows&amp;logoColor=white" alt="Download for Windows" /></a>
+  <a href="https://github.com/getvision-group/promise-keeper/releases/latest"><img src="https://img.shields.io/badge/Download-Linux-ffab0f?style=for-the-badge&amp;logo=linux&amp;logoColor=031d43" alt="Download for Linux" /></a>
+</p>
+
+| Your computer | File to download from the latest release |
+| --- | --- |
+| Mac with Apple Silicon (M1 and newer) | `Promise.Keeper_<version>_aarch64.dmg` |
+| Mac with Intel | `Promise.Keeper_<version>_x64.dmg` |
+| Windows | `Promise.Keeper_<version>_x64-setup.exe` (or the `.msi`) |
+| Linux | `.AppImage`, `.deb` or `.rpm` |
+
+The app is not code-signed yet. On a Mac, right-click it and choose **Open** the first time. On Windows,
+choose **More info > Run anyway** if SmartScreen asks. The first launch takes a few seconds longer.
 
 ### Command line and dashboard
 
@@ -121,7 +134,9 @@ The store is one SQLite file, `~/.promise-keeper/promises.db`. See [docs/archite
 
 ## Roadmap
 
-- [ ] Desktop app for macOS, Windows and Linux, with a menu-bar score and reminders
+- [x] Desktop app for macOS, Windows and Linux
+- [ ] Reminders, background sync and launch at login in the desktop app
+- [ ] Signed and notarised installers, with automatic updates
 - [ ] Calendar: promises tied to a follow-up meeting
 - [ ] Slack and Microsoft Teams chat
 - [ ] Weekly digest: what you owe, what you are owed, the score trend
@@ -148,7 +163,9 @@ to run the tests, and the privacy rules every change must keep.
 
 ## License
 
-The source code is released under the [MIT License](./LICENSE).
+The source code is released under the [MIT License](./LICENSE), Copyright (c) 2026 AM GETVISION Limited.
+The desktop installers also contain open-source components under their own licences, listed in the
+`THIRD-PARTY-NOTICES.txt` file inside each installer.
 
 The MIT License covers the code only. It does not grant rights to the Promise Keeper or GETVISION
 names, logos or branding; see [Trademarks and forks](#trademarks-and-forks).
@@ -156,6 +173,8 @@ names, logos or branding; see [Trademarks and forks](#trademarks-and-forks).
 Product names and logos of the services Promise Keeper connects to (Gmail, Outlook, Microsoft
 Teams, Read AI, Fireflies, Zoom, Google Meet, Otter, Granola, Wispr Flow, Claude) are trademarks of
 their owners. They appear only to show what Promise Keeper connects to; no endorsement is implied.
+Those logo files (`promise_keeper/dashboard/logos/`) and the GETVISION wordmark are not covered by
+the MIT License.
 
 ## Trademarks and forks
 

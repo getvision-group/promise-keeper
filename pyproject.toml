@@ -9,7 +9,7 @@ description = "Track the promises you make in email and meetings, and keep them.
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
-authors = [{ name = "GETVISION", email = "contact@amgetvision.com" }]
+authors = [{ name = "AM GETVISION Limited", email = "contact@amgetvision.com" }]
 keywords = ["mcp", "productivity", "meetings", "email", "commitments", "ai-agents", "claude"]
 classifiers = [
   "Programming Language :: Python :: 3",
