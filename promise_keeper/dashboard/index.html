@@ -13,15 +13,23 @@
 <body>
   <main class="wrap">
     <header class="top">
-      <div>
-        <h1>Promise Keeper</h1>
-        <p class="lede">Every promise from your email and meetings, in one place. Keep your word.</p>
+      <div class="brand">
+        <h1>Promise Keeper <span class="demo-badge" id="demo-badge" hidden>Demo data</span></h1>
+        <nav class="appnav" aria-label="Sections">
+          <a href="#promises" id="nav-promises" aria-current="page">Promises</a>
+          <a href="#sources" id="nav-sources">Sources <span class="dot-count" id="src-count"></span></a>
+        </nav>
       </div>
-      <button class="btn ghost" id="add-toggle" type="button">+ Add a promise</button>
+      <button class="btn" id="add-toggle" type="button" aria-expanded="false" aria-controls="add-form">+ Add a promise</button>
     </header>
 
     <form id="add-form" class="add" hidden>
-      <input name="text" placeholder="What was promised" required maxlength="200">
+      <div class="say">
+        <input name="text" placeholder="What was promised" required maxlength="200">
+        <button class="mic" id="mic" type="button" aria-label="Say it" title="Say it: &quot;I promised Omar the MOU by Friday&quot;">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+        </button>
+      </div>
       <input name="counterparty" placeholder="To / from whom" maxlength="80">
       <input name="due" type="date" aria-label="Due date">
       <select name="direction" aria-label="Direction">
@@ -29,31 +37,91 @@
         <option value="theirs">Promised to me</option>
       </select>
       <button class="btn" type="submit">Save</button>
+      <p class="hint" id="say-hint">Say it with the mic or Wispr Flow: "I promised Omar the MOU by Friday". The person and the date fill themselves.</p>
     </form>
 
-    <section class="kpis" aria-label="Summary">
-      <article class="kpi score">
-        <span class="label">Promise-keeping score</span>
-        <strong id="k-score">-</strong>
-        <div class="meter" aria-hidden="true"><span id="k-meter"></span></div>
-        <span class="sub" id="k-score-sub">kept on time, of promises that came due</span>
-      </article>
-      <article class="kpi"><span class="label">Open, I promised</span><strong id="k-open">-</strong></article>
-      <article class="kpi"><span class="label">Due in 7 days</span><strong id="k-week">-</strong></article>
-      <article class="kpi warn"><span class="label">Overdue, mine</span><strong id="k-overdue">-</strong></article>
-      <article class="kpi"><span class="label">Owed to me</span><strong id="k-owed">-</strong>
-        <span class="sub" id="k-owed-sub"></span></article>
+    <!-- ============================================================ Promises -->
+    <section id="view-promises" aria-labelledby="nav-promises">
+      <p class="lede">Every promise from your email and meetings, in one place. Keep your word.</p>
+
+      <section class="kpis" aria-label="Summary">
+        <article class="kpi score">
+          <span class="label">Promise-keeping score</span>
+          <strong id="k-score">-</strong>
+          <div class="meter" aria-hidden="true"><span id="k-meter"></span></div>
+          <span class="sub" id="k-score-sub">kept on time, of promises that came due</span>
+        </article>
+        <article class="kpi"><span class="label">Open, I promised</span><strong id="k-open">-</strong></article>
+        <article class="kpi"><span class="label">Due in 7 days</span><strong id="k-week">-</strong></article>
+        <article class="kpi warn"><span class="label">Overdue, mine</span><strong id="k-overdue">-</strong></article>
+        <article class="kpi"><span class="label">Owed to me</span><strong id="k-owed">-</strong>
+          <span class="sub" id="k-owed-sub"></span></article>
+      </section>
+
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-view="mine" aria-selected="true">I promised</button>
+        <button role="tab" data-view="theirs">Promised to me</button>
+        <button role="tab" data-view="overdue">Overdue</button>
+        <button role="tab" data-view="done">Kept and released</button>
+      </nav>
+
+      <ul id="list" class="list" aria-live="polite"></ul>
+      <p id="empty" class="empty" hidden>Nothing here yet. <a href="#sources">Connect a source</a> or add a promise by hand.</p>
     </section>
 
-    <nav class="tabs" role="tablist">
-      <button role="tab" data-view="mine" aria-selected="true">I promised</button>
-      <button role="tab" data-view="theirs">Promised to me</button>
-      <button role="tab" data-view="overdue">Overdue</button>
-      <button role="tab" data-view="done">Kept and released</button>
-    </nav>
+    <!-- ============================================================= Sources -->
+    <section id="view-sources" aria-labelledby="nav-sources" hidden>
+      <div class="src-intro">
+        <p class="lede">Connect the places where promises are made. Everything stays on this computer.</p>
+        <div class="src-settings">
+          <label class="me">Your name in meetings
+            <input id="me-input" placeholder="e.g. Dariia Vasylieva" maxlength="80">
+          </label>
+          <span class="engine" id="engine"></span>
+        </div>
+      </div>
 
-    <ul id="list" class="list" aria-live="polite"></ul>
-    <p id="empty" class="empty" hidden>Nothing here. Run <code>promise-keeper sync all</code> or add one by hand.</p>
+      <section class="group" data-group="email">
+        <h2>Email</h2>
+        <div class="rows" id="g-email"></div>
+      </section>
+
+      <section class="group" data-group="meetings">
+        <h2>Meeting recorders</h2>
+        <div class="rows" id="g-meetings"></div>
+        <label class="drop" id="drop">
+          <input type="file" id="drop-input" multiple accept=".vtt,.srt,.txt,.md,.json">
+          <strong>Drop transcript files here, or click to choose</strong>
+          <span>.vtt .srt .txt .md .json from Zoom, Teams, Google Meet, Otter, Granola or Read AI</span>
+          <span class="result" id="drop-result" aria-live="polite"></span>
+        </label>
+      </section>
+
+      <section class="group" data-group="voice">
+        <h2>Voice and notes</h2>
+        <div class="rows" id="g-voice"></div>
+        <div class="paste" id="paste">
+          <label for="paste-text"><strong>Paste an email, meeting notes or a Wispr Flow note</strong></label>
+          <textarea id="paste-text" rows="5" placeholder="Paste the text here. Promise Keeper finds the commitments in it."></textarea>
+          <div class="row">
+            <select id="paste-kind" aria-label="What is it">
+              <option value="sent">Email I sent</option>
+              <option value="received">Email I received</option>
+              <option value="meeting">Meeting notes or transcript</option>
+              <option value="wispr">Wispr Flow note</option>
+            </select>
+            <input id="paste-title" placeholder="Subject, sender or meeting (optional)" maxlength="120">
+            <button class="btn" id="paste-go" type="button">Find promises</button>
+          </div>
+          <p class="result" id="paste-result" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="group" data-group="ai">
+        <h2>AI assistants</h2>
+        <div class="rows" id="g-ai"></div>
+      </section>
+    </section>
   </main>
 
   <footer class="foot">
