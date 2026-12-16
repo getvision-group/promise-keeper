@@ -14,15 +14,19 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: desktop-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14          # Apple Silicon
+          - os: macos-latest      # Apple Silicon
             name: macos-arm64
-          - os: macos-13          # Intel
+          - os: macos-15-intel    # Intel
             name: macos-x64
           - os: windows-latest
             name: windows-x64
