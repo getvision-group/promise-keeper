@@ -21,7 +21,7 @@ dependencies = []
 [project.optional-dependencies]
 claude = ["anthropic>=1.0", "pydantic>=2.7"]
 google = ["google-auth-oauthlib>=1.2", "google-auth>=2.30"]
-microsoft = ["msal>=1.28"]
+microsoft = ["msal>=1.40.0"]
 mcp = ["mcp>=1.2"]  # 1.x (FastMCP) and 2.x (MCPServer) both work
 all = ["promise-keeper[claude,google,microsoft,mcp]"]
 dev = ["pytest>=8", "ruff>=0.8"]
